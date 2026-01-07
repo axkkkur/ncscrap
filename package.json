@@ -1,0 +1,104 @@
+{
+  "name": "automated-socials",
+  "version": "1.0.0",
+  "main": "index.js",
+  "scripts": {
+    "dev": "nodemon",
+    "build": "tsc",
+    "start": "npm run build && node -r dotenv/config dist/index.js",
+    "test:auctions": "node -r dotenv/config scripts/test-auctions-apis.js",
+    "test:scraper:kafka": "node -r dotenv/config scripts/test-scraper-kafka.js",
+    "test:scraper:suite": "node -r dotenv/config scripts/test-scraper-suite.js",
+    "kafka:reset-scraper-topics": "node -r dotenv/config scripts/reset-scraper-topics.js",
+    "dev:scraper:consumer": "ts-node -r dotenv/config scripts/run-scraper-consumer.ts",
+    "test": "jest --config ./jest.config.cjs",
+    "test:e2e:domains": "jest --config ./jest.e2e.config.cjs --runInBand src/routes/__e2e__/domains.e2e.test.ts"
+  },
+  "jest": {
+    "projects": [
+      {
+        "displayName": "unit",
+        "preset": "ts-jest",
+        "testEnvironment": "node",
+        "rootDir": ".",
+        "testMatch": [
+          "<rootDir>/src/**/*.test.ts"
+        ],
+        "testPathIgnorePatterns": [
+          "/node_modules/",
+          "/dist/"
+        ]
+      },
+      {
+        "displayName": "e2e",
+        "preset": "ts-jest",
+        "testEnvironment": "node",
+        "rootDir": ".",
+        "testMatch": [
+          "<rootDir>/src/**/__e2e__/**/*.e2e.test.ts"
+        ],
+        "testPathIgnorePatterns": [
+          "/node_modules/",
+          "/dist/"
+        ],
+        "setupFiles": [
+          "dotenv/config"
+        ],
+        "maxWorkers": 1
+      }
+    ]
+  },
+  "keywords": [],
+  "author": "",
+  "license": "ISC",
+  "description": "",
+  "devDependencies": {
+    "@types/cors": "^2.8.17",
+    "@types/express": "^5.0.1",
+    "@types/jest": "^30.0.0",
+    "@types/kafkajs": "^1.8.2",
+    "@types/node": "^22.13.1",
+    "@types/puppeteer": "^5.4.7",
+    "@types/puppeteer-core": "^5.4.0",
+    "@types/supertest": "^6.0.3",
+    "@types/tunnel": "^0.0.7",
+    "dotenv": "^16.5.0",
+    "jest": "^30.2.0",
+    "nodemon": "^3.1.9",
+    "supertest": "^7.1.4",
+    "ts-jest": "^29.4.5",
+    "ts-node": "^10.9.2",
+    "typescript": "^5.9.3"
+  },
+  "dependencies": {
+    "@puppeteer/browsers": "^2.10.5",
+    "@zenrows/browser-sdk": "^1.1.0",
+    "axios": "^1.11.0",
+    "axios-rate-limit": "^1.4.0",
+    "axios-retry": "^4.5.0",
+    "cheerio": "^1.1.2",
+    "cookie-parser": "^1.4.7",
+    "cors": "^2.8.5",
+    "express": "^4.21.2",
+    "joi": "^17.13.3",
+    "kafkajs": "^2.2.4",
+    "lodash": "^4.17.21",
+    "moment": "^2.30.1",
+    "mongoose": "^8.14.3",
+    "node-fetch": "^3.3.2",
+    "p-limit": "^6.2.0",
+    "puppeteer": "^24.1.1",
+    "puppeteer-core": "^24.24.0",
+    "puppeteer-extra": "^3.3.6",
+    "puppeteer-extra-plugin-anonymize-ua": "^2.4.6",
+    "puppeteer-extra-plugin-stealth": "^2.11.2",
+    "puppeteer-real-browser": "^1.4.3",
+    "qs": "^6.14.0",
+    "scrapedin": "^1.0.21",
+    "scrapingbee": "^1.7.6",
+    "tunnel": "^0.0.6",
+    "winston": "^3.17.0",
+    "winston-daily-rotate-file": "^5.0.0",
+    "zenrows": "^2.0.1"
+  }
+}

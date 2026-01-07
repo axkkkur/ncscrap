@@ -1,0 +1,39 @@
+services:
+  app:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    ports:
+      - "3000:3000"
+    environment:
+      - NODE_ENV=${NODE_ENV:-development}
+      - PORT=${PORT:-3000}
+      - LOG_DIR=${LOG_DIR:-logs}
+      - LOG_LEVEL=${LOG_LEVEL:-debug}
+      - TZ=${TZ:-Asia/Kolkata}
+      - DOCKER_ENV=true
+      - PUPPETEER_SKIP_CHROMIUM_DOWNLOAD=true
+      - PUPPETEER_EXECUTABLE_PATH=/usr/bin/chromium
+      - GEMINI_API_KEY=${GEMINI_API_KEY}
+      - SOCIALS_MICROSERVICE_URL=${SOCIALS_MICROSERVICE_URL}
+      - SOCIALS_CACHE_DAYS=${SOCIALS_CACHE_DAYS:-30}
+      - FIBER_API_KEY=${FIBER_API_KEY}
+      - FIBER_CACHE_DAYS=${FIBER_CACHE_DAYS:-7}
+      - MONGODB_USERNAME=${MONGODB_USERNAME}
+      - MONGODB_PASSWORD=${MONGODB_PASSWORD}
+      - MONGODB_CLUSTER=${MONGODB_CLUSTER}
+      - MONGODB_DATABASE=${MONGODB_DATABASE}
+      - ZENROWS_API_KEY=${ZENROWS_API_KEY}
+      - USE_ZENROWS_BROWSER=${USE_ZENROWS_BROWSER}
+      - ZENROWS_WS_ENDPOINT=${ZENROWS_WS_ENDPOINT}
+      - SCRAPEDO_TOKEN=${SCRAPEDO_TOKEN}
+      - SCRAPINGBEE_API_KEY=${SCRAPINGBEE_API_KEY}
+    volumes:
+      - ./logs:/usr/src/app/logs
+      - ./local-screenshots:/usr/src/app/scraper/sav/screenshots
+      - ./config:/usr/src/app/config
+    shm_size: "1gb"
+    restart: unless-stopped
+    # If you use a local or external MongoDB Atlas, remove internal mongodb service
+
+volumes: {}

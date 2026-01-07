@@ -1,0 +1,15 @@
+
+=== Running scenario: dynadot + bid_history (request_id=dynadot-1760443630186) ===
+{"level":"INFO","timestamp":"2025-10-14T12:07:10.196Z","logger":"kafkajs","message":"[Consumer] Starting","groupId":"nk-suite-dynadot-1760443630186"}
+{"level":"INFO","timestamp":"2025-10-14T12:07:13.229Z","logger":"kafkajs","message":"[ConsumerGroup] Consumer has joined the group","groupId":"nk-suite-dynadot-1760443630186","memberId":"nk-scraper-c7d55b23-75ee-4815-be7b-8680ef938a75","leaderId":"nk-scraper-c7d55b23-75ee-4815-be7b-8680ef938a75","isLeader":true,"memberAssignment":{"scraper_response":[0]},"groupProtocol":"RoundRobinAssigner","duration":3032}
+{"level":"INFO","timestamp":"2025-10-14T12:08:43.776Z","logger":"kafkajs","message":"[Runner] consumer not running, exiting","groupId":"nk-suite-dynadot-1760443630186","memberId":"nk-scraper-c7d55b23-75ee-4815-be7b-8680ef938a75"}
+{"level":"INFO","timestamp":"2025-10-14T12:08:43.828Z","logger":"kafkajs","message":"[Consumer] Stopped","groupId":"nk-suite-dynadot-1760443630186"}
+
+=== Running scenario: namecheap + bid_history (request_id=namecheap-1760443630186) ===
+{"level":"INFO","timestamp":"2025-10-14T12:08:43.847Z","logger":"kafkajs","message":"[Consumer] Starting","groupId":"nk-suite-namecheap-1760443630186"}
+{"level":"INFO","timestamp":"2025-10-14T12:08:46.868Z","logger":"kafkajs","message":"[ConsumerGroup] Consumer has joined the group","groupId":"nk-suite-namecheap-1760443630186","memberId":"nk-scraper-cc356997-1359-4e01-b811-4d3d2a91f4c7","leaderId":"nk-scraper-cc356997-1359-4e01-b811-4d3d2a91f4c7","isLeader":true,"memberAssignment":{"scraper_response":[0]},"groupProtocol":"RoundRobinAssigner","duration":3019}
+{"level":"INFO","timestamp":"2025-10-14T12:10:16.944Z","logger":"kafkajs","message":"[Runner] consumer not running, exiting","groupId":"nk-suite-namecheap-1760443630186","memberId":"nk-scraper-cc356997-1359-4e01-b811-4d3d2a91f4c7"}
+{"level":"INFO","timestamp":"2025-10-14T12:10:16.960Z","logger":"kafkajs","message":"[Consumer] Stopped","groupId":"nk-suite-namecheap-1760443630186"}
+
+=== Running scenario: dropcatch + bid_history (request_id=dropcatch-1760443630186) ===
+{"level":"INFO","timestamp":"2025-10-14T12:10:16.972Z","logger":"kafkajs","message":"[Consumer] Starting","groupId":"nk-suite-dropcatch-1760443630186"}

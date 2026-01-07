@@ -1,0 +1,21 @@
+dist/
+node_modules/
+.env
+logs/
+debug-screenshots/
+.DS_Store
+*.png
+*.jpg
+*.jpeg
+*.gif
+*.bmp
+*.tiff
+*.ico
+*.webp
+*.html
+
+# Screenshot files but keep directory structure
+local-screenshots/*
+!local-screenshots/.gitkeep
+
+screenshots/*

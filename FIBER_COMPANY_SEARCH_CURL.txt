@@ -1,0 +1,36 @@
+# Fiber Company Search API - Ready-to-Use cURL Request
+# Replace localhost:3000 with your actual server URL
+
+curl --location 'http://localhost:3000/api/fiber/company-search' \
+--header 'Content-Type: application/json' \
+--data '{
+    "apiKey": "sk_live_Oynwj-kgByVpVwU_",
+    "searchParams": {
+      "nameLike": {
+        "anyOf": ["hex"]
+      }
+    },
+    "pageSize": 2
+}'
+
+# ============================================
+# Alternative: One-liner version
+# ============================================
+curl -X POST http://localhost:3000/api/fiber/company-search -H "Content-Type: application/json" -d "{\"apiKey\":\"sk_live_Oynwj-kgByVpVwU_\",\"searchParams\":{\"nameLike\":{\"anyOf\":[\"hex\"]}},\"pageSize\":2}"
+
+# ============================================
+# With cache bypass (realData: true)
+# ============================================
+curl --location 'http://localhost:3000/api/fiber/company-search' \
+--header 'Content-Type: application/json' \
+--data '{
+    "apiKey": "sk_live_Oynwj-kgByVpVwU_",
+    "searchParams": {
+      "nameLike": {
+        "anyOf": ["hex"]
+      }
+    },
+    "pageSize": 2,
+    "realData": true
+}'
+
