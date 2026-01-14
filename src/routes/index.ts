@@ -11,6 +11,6 @@ router.use("/socials", socials);
 router.use("/domains", domains);
 router.use("/webhook-data", webhookData);
 router.use("/company", company);
-router.use("/fiber", fiber);
+router.use("/fiber", fiber); 
 
 export default router;

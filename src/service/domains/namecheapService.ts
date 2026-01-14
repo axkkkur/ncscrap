@@ -1,8 +1,8 @@
 import { logger } from "../../config/logger";
 import { scrapingBeeService } from "../../config/scrapingbee";
+import { scrapedoGetHtml } from "../../config/scrapedo";
 import * as cheerio from "cheerio";
 import type { CheerioAPI } from "cheerio";
-// import type { Element } from "cheerio"; // <-- Remove this line if it causes errors
 
 /**
  * Namecheap Service
@@ -11,6 +11,7 @@ import type { CheerioAPI } from "cheerio";
 
 export interface NamecheapScrapingParams {
   domain: string;
+  provider?: "scrapingbee" | "scrapedo";
 }
 
 export interface NamecheapBidItem {
@@ -28,169 +29,224 @@ export interface NamecheapBidHistoryResponse {
 }
 
 /**
- * Scrape Namecheap auction bid history using ScrapingBee
+ * MAIN ENTRY: Scrape Namecheap bid history
+ * Provider decided by dispatcher
  */
-export async function scrapeNamecheapBidHistory(params: NamecheapScrapingParams): Promise<NamecheapBidHistoryResponse> {
-  const { domain } = params;
+export async function scrapeNamecheapBidHistory(
+  params: NamecheapScrapingParams
+): Promise<NamecheapBidHistoryResponse> {
+  const { domain, provider = "scrapingbee" } = params;
 
-  // Generate URL from domain
+  if (provider === "scrapedo") {
+    return scrapeViaScrapeDo(domain);
+  }
+
+  return scrapeViaScrapingBee(domain);
+}
+
+/* ===================== SCRAPINGBEE ===================== */
+
+async function scrapeViaScrapingBee(
+  domain: string
+): Promise<NamecheapBidHistoryResponse> {
   const url = `https://www.namecheap.com/market/${domain}/`;
+  logger.info("Scraping Namecheap via ScrapingBee", { domain, url });
 
-  logger.info("Scraping Namecheap auction via ScrapingBee", { url, domain });
+  let html: string;
+  let $: CheerioAPI;
 
   try {
-    let html: string;
-    let $: CheerioAPI;
-
-    // First attempt with premiumProxy: false
     try {
-      logger.info("First attempt with standard proxy", { domain });
+      logger.info("ScrapingBee standard proxy", { domain });
       html = await scrapingBeeService.scrapeHtml(url, {
         renderJs: true,
         wait: 4000,
         premiumProxy: false,
         blockResources: false,
-        countryCode: 'us',
-        waitBrowser: 'networkidle0',
+        countryCode: "us",
+        waitBrowser: "networkidle0",
       });
-      $ = cheerio.load(html);
 
-      // Check if we got valid content
       if (!html || html.length < 100) {
-        throw new Error("Insufficient content received");
+        throw new Error("Empty HTML");
       }
 
-      logger.info("Standard proxy attempt successful", { domain });
-    } catch (firstError) {
-      logger.warn("Standard proxy failed, retrying with premium proxy", {
-        domain,
-        error: firstError instanceof Error ? firstError.message : String(firstError)
-      });
-
-      // Second attempt with premiumProxy: true
+      $ = cheerio.load(html);
+    } catch (err) {
+      logger.warn("Retrying with premium proxy", { domain });
       html = await scrapingBeeService.scrapeHtml(url, {
         renderJs: true,
         wait: 4000,
         premiumProxy: true,
         blockResources: false,
-        countryCode: 'us',
-        waitBrowser: 'networkidle0',
+        countryCode: "us",
+        waitBrowser: "networkidle0",
       });
       $ = cheerio.load(html);
-
-      logger.info("Premium proxy attempt completed", { domain });
     }
 
-    // Extract bid history from the table structure
-    const bidItems: NamecheapBidItem[] = [];
-
-    // Find all bid rows in the table - adjust selectors based on Namecheap's structure
-    $('.bid-row, .auction-bid, .bid-item').each((index: number, element: any) => {
-      const $row = $(element);
-
-      // Extract bidder name
-      const bidderName = $row.find('.bidder-name, .bidder, .user-name').first().text().trim();
-
-      // Extract bid amount
-      const amountText = $row.find('.bid-amount, .amount, .price').first().text().trim();
-      const amount = parseFloat(amountText.replace(/[$,]/g, '')) || 0;
-
-      // Extract date
-      const dateText = $row.find('.bid-date, .date, .timestamp').first().text().trim();
-
-      // Check if it's an auto bid
-      const isAuto = $row.find('.auto-bid, .proxy-bid').length > 0 ||
-                    $row.text().toLowerCase().includes('auto') ||
-                    $row.text().toLowerCase().includes('proxy');
-
-      if (bidderName && amount > 0) {
-        bidItems.push({
-          name: bidderName,
-          bid: amount,
-          date: dateText,
-          auto: isAuto,
-        });
-      }
-    });
-
-    // Alternative selector if the above doesn't work
-    if (bidItems.length === 0) {
-      $('tr').each((index: number, element: any) => {
-        const $row = $(element);
-        const cells = $row.find('td');
-
-        if (cells.length >= 3) {
-          const bidderName = $(cells[0]).text().trim();
-          const amountText = $(cells[1]).text().trim();
-          const dateText = $(cells[2]).text().trim();
-
-          const amount = parseFloat(amountText.replace(/[$,]/g, '')) || 0;
-          const isAuto = $row.text().toLowerCase().includes('auto') ||
-                       $row.text().toLowerCase().includes('proxy');
-
-          if (bidderName && amount > 0) {
-            bidItems.push({
-              name: bidderName,
-              bid: amount,
-              date: dateText,
-              auto: isAuto,
-            });
-          }
-        }
-      });
-    }
-
-    if (bidItems.length === 0) {
-      throw new Error("No bid history found for this auction");
-    }
-
-    logger.info("Successfully scraped Namecheap auction", {
-      domain,
-      bidCount: bidItems.length,
-    });
-
-    return {
-      success: true,
-      domain,
-      count: bidItems.length,
-      data: bidItems,
-    };
+    return extractBidHistory($, domain);
   } catch (error) {
-    logger.error("Failed to scrape Namecheap auction", {
-      domain,
-      error: error instanceof Error ? error.message : String(error)
-    });
-    throw new Error(`Namecheap scraping error: ${error instanceof Error ? error.message : String(error)}`);
+    logger.error("ScrapingBee failed", { domain, error });
+    throw new Error(`Namecheap ScrapingBee error: ${String(error)}`);
   }
 }
 
-/**
- * Validate Namecheap scraping parameters
- */
-export function validateNamecheapParams(params: any): { isValid: boolean; error?: string } {
+/* ===================== SCRAPEDO ===================== */
+
+async function scrapeViaScrapeDo(
+  domain: string
+): Promise<NamecheapBidHistoryResponse> {
+  const url = `https://www.namecheap.com/market/${domain}/`;
+  logger.info("Scraping Namecheap via ScrapeDo", { domain, url });
+
+  try {
+    // const html = await scrapedoGetHtml(
+    //   url,
+    //   {
+    //     waitSelector: ".bid-row, .auction-bid, .bid-item, table tbody tr",
+    //     width: 1920,
+    //     height: 1080,
+    //   },
+    //   {
+    //     "User-Agent":
+    //       "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/121 Safari/537.36",
+    //     "Accept-Language": "en-US,en;q=0.9",
+    //   }
+    // );
+    // scrapeViaScrapeDo
+    const html = await scrapedoGetHtml(
+      url,
+      {
+        waitSelector: "table tbody tr",
+        waitTime: 5000,
+        width: 1920,
+        height: 1080,
+      },
+      {
+        "User-Agent":
+          "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/121 Safari/537.36",
+        "Accept-Language": "en-US,en;q=0.9",
+      }
+    );
+    logger.info("HTML length", { length: html.length });
+
+    const $ = cheerio.load(html);
+    return extractBidHistory($, domain);
+  } catch (error) {
+    logger.error("ScrapeDo failed", { domain, error });
+    throw new Error(`Namecheap ScrapeDo error: ${String(error)}`);
+  }
+}
+
+/* ===================== COMMON PARSER ===================== */
+
+// function extractBidHistory(
+//   $: CheerioAPI,
+//   domain: string
+// ): NamecheapBidHistoryResponse {
+//   const bidItems: NamecheapBidItem[] = [];
+
+//   $(".bid-row, .auction-bid, .bid-item").each((_, el) => {
+//     const $row = $(el);
+
+//     const name = $row.find(".bidder-name, .bidder, .user-name").text().trim();
+//     const amountText = $row.find(".bid-amount, .amount, .price").text().trim();
+//     const bid = parseFloat(amountText.replace(/[$,]/g, "")) || 0;
+//     const date = $row.find(".bid-date, .date, .timestamp").text().trim();
+//     const auto =
+//       $row.text().toLowerCase().includes("auto") ||
+//       $row.text().toLowerCase().includes("proxy");
+
+//     if (name && bid > 0) {
+//       bidItems.push({ name, bid, date, auto });
+//     }
+//   });
+
+//   if (bidItems.length === 0) {
+//     throw new Error("No bid history found for this auction");
+//   }
+
+//   logger.info("Namecheap bids extracted", {
+//     domain,
+//     count: bidItems.length,
+//   });
+
+//   return {
+//     success: true,
+//     domain,
+//     count: bidItems.length,
+//     data: bidItems,
+//   };
+// }
+function extractBidHistory(
+  $: CheerioAPI,
+  domain: string
+): NamecheapBidHistoryResponse {
+  const bidItems: NamecheapBidItem[] = [];
+
+  $("table tbody tr").each((_, row) => {
+    const cols = $(row).find("td");
+
+    if (cols.length < 3) return;
+
+    const name = $(cols[0]).text().trim();
+    const amountText = $(cols[1]).text().trim();
+    const date = $(cols[2]).text().trim();
+
+    const bid = parseFloat(amountText.replace(/[$,]/g, ""));
+    const auto =
+      $(row).text().toLowerCase().includes("auto") ||
+      $(row).text().toLowerCase().includes("proxy");
+
+    if (name && !isNaN(bid)) {
+      bidItems.push({
+        name,
+        bid,
+        date,
+        auto,
+      });
+    }
+  });
+
+  if (bidItems.length === 0) {
+    logger.warn("No bid rows parsed", {
+      domain,
+      htmlSnippet: $.html().slice(0, 500),
+    });
+    throw new Error("No bid history found for this auction");
+  }
+
+  logger.info("Namecheap bids extracted", {
+    domain,
+    count: bidItems.length,
+  });
+
+  return {
+    success: true,
+    domain,
+    count: bidItems.length,
+    data: bidItems,
+  };
+}
+
+/* ===================== VALIDATION ===================== */
+
+export function validateNamecheapParams(params: any): {
+  isValid: boolean;
+  error?: string;
+} {
   const { domain } = params;
 
-  if (!domain) {
-    return {
-      isValid: false,
-      error: "Domain is required"
-    };
+  if (!domain || typeof domain !== "string") {
+    return { isValid: false, error: "Valid domain is required" };
   }
 
-  if (typeof domain !== 'string' || domain.trim().length === 0) {
-    return {
-      isValid: false,
-      error: "Domain must be a non-empty string"
-    };
-  }
+  const domainRegex =
+    /^[a-zA-Z0-9][a-zA-Z0-9-]{0,61}[a-zA-Z0-9]?\.[a-zA-Z]{2,}$/;
 
-  // Basic domain validation
-  const domainRegex = /^[a-zA-Z0-9][a-zA-Z0-9-]{0,61}[a-zA-Z0-9]?\.([a-zA-Z]{2,})$/;
   if (!domainRegex.test(domain)) {
-    return {
-      isValid: false,
-      error: "Domain must be a valid domain name"
-    };
+    return { isValid: false, error: "Invalid domain format" };
   }
 
   return { isValid: true };

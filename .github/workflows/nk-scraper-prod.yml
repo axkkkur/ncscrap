@@ -41,4 +41,3 @@ jobs:
           targetPort: 3000
           ingress: external
           environmentVariables: "LOG_DIR=${{ vars.LOG_DIR }} NODE_ENV=${{ vars.NODE_ENV }} PORT=${{ vars.PORT }} GEMINI_API_KEY=${{ secrets.GEMINI_API_KEY }} TZ=${{ vars.TZ }} SOCIALS_MICROSERVICE_URL=${{ vars.SOCIALS_MICROSERVICE_URL }} ZENROWS_WS_ENDPOINT=${{ secrets.ZENROWS_WS_ENDPOINT }} ZENROWS_API_KEY=${{ secrets.ZENROWS_API_KEY }} DISABLE_LOGGING=true DISABLE_CONSOLE=true CONSOLE_STARTUP_MESSAGE=false SCRAPINGBEE_API_KEY=${{ secrets.SCRAPINGBEE_API_KEY }} SCRAPEDO_TOKEN=${{ secrets.SCRAPEDO_TOKEN }} JINA_API_KEY=${{ secrets.JINA_API_KEY }} FIBER_API_KEY=${{ secrets.FIBER_API_KEY}}"
-

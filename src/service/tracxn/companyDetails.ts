@@ -579,19 +579,19 @@ function extractFunding($: cheerio.CheerioAPI) {
   const latestBlock = $('.txn--key-metrics__container .txn--text-break-word').filter((_, el) =>
     $(el).find('.txn--font-medium').first().text().trim().toLowerCase() === 'latest funding round'
   ).first();
-  if (latestBlock.length) {
-    const valueDiv = latestBlock.children('div').eq(1);
-    const valueText = valueDiv.text().replace(/\s+/g, ' ').trim();
-    // Keep the whole value as-is so shape stays a single string
-    latestFundingRound = valueText || null;
-  }
+    if (latestBlock.length) {
+      const valueDiv = latestBlock.children('div').eq(1);
+      const valueText = valueDiv.text().replace(/\s+/g, ' ').trim();
+      // Keep the whole value as-is so shape stays a single string
+      latestFundingRound = valueText || null;
+    }
 
-  return {
-    totalFunding,
-    rounds,
-    message,
-    latestFundingRound,
-  };
+    return {
+      totalFunding,
+      rounds,
+      message,
+      latestFundingRound,
+    };
 }
 
 /**

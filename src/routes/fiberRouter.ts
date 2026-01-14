@@ -7,5 +7,3 @@ router.post("/search", searchCompanies);
 router.post("/company-search", companySearch);
 
 export default router;
-
-

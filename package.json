@@ -62,6 +62,7 @@
     "@types/puppeteer-core": "^5.4.0",
     "@types/supertest": "^6.0.3",
     "@types/tunnel": "^0.0.7",
+    "@types/uuid": "^10.0.0",
     "dotenv": "^16.5.0",
     "jest": "^30.2.0",
     "nodemon": "^3.1.9",
@@ -97,6 +98,7 @@
     "scrapedin": "^1.0.21",
     "scrapingbee": "^1.7.6",
     "tunnel": "^0.0.6",
+    "uuid": "^13.0.0",
     "winston": "^3.17.0",
     "winston-daily-rotate-file": "^5.0.0",
     "zenrows": "^2.0.1"

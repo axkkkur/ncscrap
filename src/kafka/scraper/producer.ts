@@ -1,7 +1,8 @@
-import { kafka } from '../../config/kafka';
-import { SCRAPER_RESPONSE_TOPIC } from '../../config/config';
-import { logger } from '../../config/logger';
-import { ScraperResponse } from './types';
+// src/kafka/scraper/producer.ts
+import { kafka } from "../../config/kafka";
+import { SCRAPER_RESPONSE_TOPIC } from "../../config/config";
+import { logger } from "../../config/logger";
+import { ScraperResponseEvent } from "./dto/ScraperResponseEvent";
 
 class ScraperProducer {
   private producer = kafka.producer();
@@ -14,18 +15,24 @@ class ScraperProducer {
     await this.producer.disconnect();
   }
 
-  async sendResponse(resp: ScraperResponse): Promise<void> {
+  async sendResponse(event: ScraperResponseEvent): Promise<void> {
     await this.producer.send({
       topic: SCRAPER_RESPONSE_TOPIC,
-      messages: [{
-        key: resp.request_id,
-        value: JSON.stringify(resp),
-      }],
+      messages: [
+        {
+          key: event.request_id,
+          value: JSON.stringify(event),
+        },
+      ],
     });
-    logger.info('Scraper response sent', { request_id: resp.request_id, platform: resp.platform, strategy: resp.strategy });
+
+    logger.info("📤 Scraper response sent", {
+      request_id: event.request_id,
+      platform: event.target.platform,
+      strategy: event.target.strategy,
+      success: event.success,
+    });
   }
 }
 
 export const scraperProducer = new ScraperProducer();
-
-

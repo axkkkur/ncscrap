@@ -16,4 +16,4 @@ export async function jinaSearch(query: string, maxRetries = 3) {
     } catch (error: any) {
       throw error;
     }
-  }
+  } 

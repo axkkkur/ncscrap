@@ -35,7 +35,7 @@ const isCacheValid = (updatedAt: Date): boolean => {
  *   searchParams: object (optional)
  * }
  */
-export const searchCompanies = asyncHandler(
+export const searchCompanies = asyncHandler( 
   async (req: Request, res: Response) => {
     const { domains, realData = false, searchParams } = req.body;
 

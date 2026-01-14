@@ -7,7 +7,7 @@ const router = express.Router();
 router.get('/urls', getUrls as express.RequestHandler);
 
 // Get webhook data history for a specific URL (encoded in request body)
-router.post('/data', (req: Request, res: Response, next: NextFunction): void => {
+router.post( '/data', (req: Request, res: Response, next: NextFunction): void => {
   const { url } = req.body;
   if (!url) {
     res.status(400).json({ success: false, error: 'URL is required' });

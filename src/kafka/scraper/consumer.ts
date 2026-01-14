@@ -1,60 +1,128 @@
-import { kafka } from '../../config/kafka';
-import { SCRAPER_REQUEST_TOPIC } from '../../config/config';
-import { logger } from '../../config/logger';
-import { ScraperRequest, ScraperResponse } from './types';
-import { dispatchScrape } from './dispatcher';
-import { scraperProducer } from './producer';
+import { kafka } from "../../config/kafka";
+import {
+  SCRAPER_REQUEST_TOPIC,
+  SCRAPER_RESPONSE_TOPIC,
+} from "../../config/config";
+import { logger } from "../../config/logger";
+import { dispatchScrape } from "./dispatcher";
+import { scraperProducer } from "./producer";
+import { ScraperRequestEvent } from "./dto/ScraperRequestEvent";
+import { ScraperResponseEvent } from "./dto/ScraperResponseEvent";
+
+const queue: ScraperRequestEvent[] = [];
+let processing = false;
+
+/* ---------------- Queue helpers ---------------- */
+
+function addToQueue(event: ScraperRequestEvent) {
+  queue.push(event);
+  queue.sort((a, b) => b.priority - a.priority); // high priority first
+  processQueue();
+}
+async function processQueue() {
+  if (processing) return;
+  processing = true;
+
+  while (queue.length > 0) {
+    const job = queue.shift()!;
+    const startedAt = Date.now();
+
+    try {
+      const data = await dispatchScrape(job);
+
+      const responseEvent: ScraperResponseEvent = {
+        event: "SCRAPER_RESPONSE",
+        version: "1.0",
+        request_id: job.request_id,
+        success: true,
+        target: job.target,
+        data,
+        meta: {
+          finished_at: new Date().toISOString(),
+          duration_ms: Date.now() - startedAt,
+        },
+      };
+
+      await scraperProducer.sendResponse(responseEvent);
+
+      logger.info("📤 Scraper response emitted", {
+        request_id: job.request_id,
+      });
+    } catch (err) {
+      const responseEvent: ScraperResponseEvent = {
+        event: "SCRAPER_RESPONSE",
+        version: "1.0",
+        request_id: job.request_id,
+        success: false,
+        target: job.target,
+        error: err instanceof Error ? err.message : String(err),
+        meta: {
+          finished_at: new Date().toISOString(),
+          duration_ms: Date.now() - startedAt,
+        },
+      };
+
+      await scraperProducer.sendResponse(responseEvent);
+
+      logger.error("❌ Scrape failed & response emitted", {
+        request_id: job.request_id,
+        error: responseEvent.error,
+      });
+    }
+  }
+
+  processing = false;
+}
+
+/* ---------------- Kafka Consumer ---------------- */
 
 class ScraperConsumer {
-  private consumer = kafka.consumer({ groupId: 'nk-scraper-consumer' });
+  private consumer = kafka.consumer({ groupId: "nk-scraper-consumer" });
   private running = false;
 
   async start(): Promise<void> {
     if (this.running) return;
+
     await scraperProducer.connect();
     await this.consumer.connect();
-    await this.consumer.subscribe({ topic: SCRAPER_REQUEST_TOPIC, fromBeginning: false });
+
+    await this.consumer.subscribe({
+      topic: SCRAPER_REQUEST_TOPIC,
+      fromBeginning: false,
+    });
+
     this.running = true;
 
     await this.consumer.run({
-      autoCommit: true,
+      autoCommit: true, // OK for now
       eachMessage: async ({ message }) => {
         const raw = message.value?.toString();
         if (!raw) return;
-        let req: ScraperRequest;
+
+        let event: ScraperRequestEvent;
         try {
-          req = JSON.parse(raw);
+          event = JSON.parse(raw);
         } catch {
-          logger.warn('Invalid JSON in scraper_request', { raw });
+          logger.warn("Invalid JSON in scraper_request", { raw });
           return;
         }
 
-        if (req.request_type !== 'scraper_request' || !req.request_id) {
-          logger.warn('Skipping non-scraper_request message', { req });
+        if (event.event !== "SCRAPER_REQUEST") {
+          logger.warn("Skipping non SCRAPER_REQUEST event", { event });
           return;
         }
 
-        const base: Omit<ScraperResponse, 'result'> = {
-          request_type: 'scraper_response',
-          request_id: req.request_id,
-          platform: req.platform,
-          strategy: req.strategy,
-          metadata: req.metadata,
-          processedAt: new Date().toISOString(),
-        };
+        logger.info("📥 Scraper request received", {
+          request_id: event.request_id,
+          platform: event.target.platform,
+          priority: event.priority,
+        });
 
-        try {
-          const data = await dispatchScrape(req);
-          const resp: ScraperResponse = { ...base, result: { success: true, data } };
-          await scraperProducer.sendResponse(resp);
-        } catch (err: any) {
-          const resp: ScraperResponse = { ...base, result: { success: false, error: err?.message || String(err) } };
-          await scraperProducer.sendResponse(resp);
-        }
+        addToQueue(event);
       },
     });
 
-    logger.info(`ScraperConsumer running on topic ${SCRAPER_REQUEST_TOPIC}`);
+    logger.info(`ScraperConsumer running on ${SCRAPER_REQUEST_TOPIC}`);
   }
 
   async stop(): Promise<void> {

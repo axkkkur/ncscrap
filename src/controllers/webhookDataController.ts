@@ -23,7 +23,7 @@ export const getUrls = async (req: Request, res: Response): Promise<void> => {
     res.status(500).json({
       success: false,
       error: 'Server error'
-    });
+    });  
   }
 };
 
@@ -31,11 +31,11 @@ export const getUrls = async (req: Request, res: Response): Promise<void> => {
  * Get webhook data history for a specific URL
  */
 export const getDataByUrl = async (req: Request, res: Response): Promise<void> => {
-  try {
+  try { 
     const { url } = req.params;
     const { limit } = req.query;
 
-    // Default limit to 10 or parse from query
+    // Default limit to 10 or parse from query                                                                                             
     const parsedLimit = limit ? parseInt(limit as string, 10) : 10;
 
     const webhooks = await getWebhookDataByUrl(url, parsedLimit);
@@ -75,7 +75,7 @@ export const getLatestData = async (req: Request, res: Response): Promise<void> 
       success: true,
       data: webhook
     });
-  } catch (error) {
+  } catch (error) {                                                                            
     logger.error('Error getting latest webhook data:', error);
     res.status(500).json({
       success: false,

@@ -142,7 +142,7 @@ export async function getLeadSocialDetails(
   return Array.isArray(query) ? results : results[0].socials;
 }
 
-export async function getWebsiteSocialDetails(
+export async function  getWebsiteSocialDetails(
   websiteUrl: string | string[]
 ): Promise<any> {
   // Handle both single URL and array of URLs
